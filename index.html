@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>한국 초기 감리교·장로교 평신도 사경회(査經會) 다차원 시각화 분석</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tab-btn {
+      transition: all 0.18s ease;
+    }
+    .tab-btn.active {
+      background-color: #1e3a8a;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(30, 58, 138, 0.25);
+    }
+    .card-hover {
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .card-hover:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff; }
+      .print-break { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-xl shadow-xl transition-opacity duration-200">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-msg">완료되었습니다.</span>
+  </div>
+
+  <!-- Header -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2 text-xs font-semibold tracking-wider uppercase text-amber-300">
+            <span>디지털 인문학 사료 교차 분석</span>
+            <span class="text-slate-500">•</span>
+            <span>KR · KMF · 기독신보 (1888~1936)</span>
+          </div>
+          <h1 class="text-lg sm:text-xl lg:text-2xl font-bold mt-1 tracking-tight">
+            한국 초기 감리교·장로교 평신도 사경회(査經會) 다차원 시각화
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-300 mt-0.5">
+            『코리아 리포지터리』 · 『코리아 미션 필드』 · 『기독신보』 및 학위논문 실증 데이터 기반
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 no-print">
+          <button id="btn-download-html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs sm:text-sm transition shadow-sm cursor-pointer">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>앱 HTML 다운로드</span>
+          </button>
+          <button id="btn-download-json" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 font-medium text-xs sm:text-sm border border-slate-700 transition cursor-pointer">
+            <i data-lucide="file-json" class="w-4 h-4 text-sky-400"></i>
+            <span>전체 JSON</span>
+          </button>
+          <button id="btn-print" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 font-medium text-xs sm:text-sm border border-slate-700 transition cursor-pointer">
+            <i data-lucide="printer" class="w-4 h-4 text-slate-300"></i>
+            <span>인쇄/PDF</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-1.5 overflow-x-auto pt-4 pb-1 no-print" aria-label="주요 메뉴">
+        <button data-tab="dashboard" class="tab-btn active whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium cursor-pointer flex items-center gap-1.5">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+          <span>다차원 비교 대시보드</span>
+        </button>
+        <button data-tab="timeline" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer flex items-center gap-1.5">
+          <i data-lucide="history" class="w-4 h-4"></i>
+          <span>연도별 발전 추이</span>
+        </button>
+        <button data-tab="regions" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer flex items-center gap-1.5">
+          <i data-lucide="map-pin" class="w-4 h-4"></i>
+          <span>지역·사료 삼각 검증</span>
+        </button>
+        <button data-tab="comparative" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer flex items-center gap-1.5">
+          <i data-lucide="git-compare" class="w-4 h-4"></i>
+          <span>교단·성별·계층 비교</span>
+        </button>
+        <button data-tab="export" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer flex items-center gap-1.5">
+          <i data-lucide="folder-down" class="w-4 h-4"></i>
+          <span>데이터 & 차트 다운로드</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- TAB 1: 다차원 비교 대시보드 -->
+    <section id="view-dashboard" class="space-y-6">
+      <!-- KPI Summary Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm card-hover">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500">한국인 지도자 인도 비율</span>
+            <span class="p-1.5 rounded-lg bg-blue-50 text-blue-700"><i data-lucide="users" class="w-4 h-4"></i></span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-2xl font-bold text-blue-700">81.3%</span>
+            <span class="text-xs font-medium text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">+29.4%p</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-1">평양지부 1900년(51.9%) → 1902년(107회 중 87회)</p>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm card-hover">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500">부흥사경회 결합 비율</span>
+            <span class="p-1.5 rounded-lg bg-sky-50 text-sky-700"><i data-lucide="flame" class="w-4 h-4"></i></span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-2xl font-bold text-sky-700">83.8%</span>
+            <span class="text-xs text-slate-500">31 / 37건</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-1">1910년대 중반 『기독신보』 사경회 기사 분석</p>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm card-hover">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500">황해 지역 최고 참석률</span>
+            <span class="p-1.5 rounded-lg bg-rose-50 text-rose-700"><i data-lucide="trending-up" class="w-4 h-4"></i></span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-2xl font-bold text-rose-700">113명</span>
+            <span class="text-xs text-slate-500">교인 100명당 (1931년)</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-1">전체 교인 수 초과 참여 (전국 평균 46~52명)</p>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm card-hover">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500">1936년 전일제 사경회</span>
+            <span class="p-1.5 rounded-lg bg-amber-50 text-amber-700"><i data-lucide="book-open" class="w-4 h-4"></i></span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-2xl font-bold text-amber-700">178,318명</span>
+            <span class="text-xs text-slate-500">2,344회</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-1">C. A. 클라크 보고, 장로교 교인의 50% 이상 참석</p>
+        </div>
+      </div>
+
+      <!-- 4-Panel Charts Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Chart 1 -->
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm print-break">
+          <div class="flex flex-wrap items-start justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">1. 사경회 인도 주체의 한국인 이양 추이 (평양 지부)</h2>
+              <p class="text-xs text-slate-500 mt-0.5">선교사 주도에서 한국인 평신도 지도자 주도로의 급속한 이양</p>
+            </div>
+            <div class="flex items-center gap-1.5 no-print">
+              <button id="c1-mode-count" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-blue-600 text-white cursor-pointer">횟수</button>
+              <button id="c1-mode-pct" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">비율(%)</button>
+              <button data-dl-chart="chart1" class="p-1.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer" title="PNG 다운로드">
+                <i data-lucide="image-down" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <div class="relative h-72">
+            <canvas id="chart1"></canvas>
+          </div>
+          <div class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap gap-3 text-xs text-slate-600">
+            <span><strong>1900년(총 52회):</strong> 선교사 25회 vs 한국인 27회 (51.9%)</span>
+            <span><strong>1902년(총 107회):</strong> 선교사 20회 vs 한국인 87회 (81.3%)</span>
+          </div>
+        </div>
+
+        <!-- Chart 2 -->
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm print-break">
+          <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">2. 지역별 교인 100명당 사경회 참석률 비교 (1931~1936)</h2>
+              <p class="text-xs text-slate-500 mt-0.5">노회 권역별 교인 100명당 사경회 참석자 수 추이</p>
+            </div>
+            <div class="flex items-center gap-1.5 no-print">
+              <button id="c2-preset-core" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">핵심 5개</button>
+              <button id="c2-preset-all" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-blue-600 text-white cursor-pointer">전체 8개</button>
+              <button data-dl-chart="chart2" class="p-1.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer" title="PNG 다운로드">
+                <i data-lucide="image-down" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <!-- Region Toggle Pills -->
+          <div id="c2-region-pills" class="flex flex-wrap gap-1.5 mb-3 no-print"></div>
+          <div class="relative h-64">
+            <canvas id="chart2"></canvas>
+          </div>
+          <p class="mt-3 pt-3 border-t border-slate-100 text-xs text-slate-600">
+            황해(Whanghai) 지역이 3년 연속 100명을 상회하며 최고 참여도를 보인 반면, 전라(Chulla) 지역은 18~19명으로 낮은 수준을 유지함.
+          </p>
+        </div>
+
+        <!-- Chart 3 -->
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm print-break">
+          <div class="flex flex-wrap items-start justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">3. 1910년대 중반 사경회 성격 전환 (『기독신보』 37건 분석)</h2>
+              <p class="text-xs text-slate-500 mt-0.5">1915~1916년 기사 기준 단순 성경공부 vs 부흥·전도·회심 결합</p>
+            </div>
+            <div class="flex items-center gap-1.5 no-print">
+              <button id="c3-mode-bar" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-blue-600 text-white cursor-pointer">막대</button>
+              <button id="c3-mode-doughnut" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">도넛</button>
+              <button data-dl-chart="chart3" class="p-1.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer" title="PNG 다운로드">
+                <i data-lucide="image-down" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <div class="relative h-72">
+            <canvas id="chart3"></canvas>
+          </div>
+          <div class="mt-3 pt-3 border-t border-slate-100 text-xs text-slate-600">
+            1903년 하디의 원산 부흥회와 1907년 평양 대부흥을 거치며, 1910년대 중반 사경회의 <strong>83.8%(31건)</strong>가 부흥사경회 형태로 정착함.
+          </div>
+        </div>
+
+        <!-- Chart 4 -->
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm print-break">
+          <div class="flex flex-wrap items-start justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">4. 주요 사료에 나타난 교단별·성별 사경회 참석 규모 사례</h2>
+              <p class="text-xs text-slate-500 mt-0.5">분홍: 여성사경회 · 파랑: 장로교 남성/전체 · 청록: 감리교 연합</p>
+            </div>
+            <div class="flex items-center gap-1.5 no-print">
+              <button id="c4-mode-base" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-blue-600 text-white cursor-pointer">핵심 5사례</button>
+              <button id="c4-mode-ext" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">논문 사례 확장</button>
+              <button data-dl-chart="chart4" class="p-1.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer" title="PNG 다운로드">
+                <i data-lucide="image-down" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <div class="relative h-72">
+            <canvas id="chart4"></canvas>
+          </div>
+          <div class="mt-3 pt-3 border-t border-slate-100 text-xs text-slate-600">
+            장로교는 대규모 집중형(평양 6,000명, 평양지구 여성 238교회 9,077명)인 반면, 감리교는 지방 연합형(평양동서지방 300명, 수원 115명)의 특징을 보임.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: 연도별 발전 추이 -->
+    <section id="view-timeline" class="hidden space-y-6">
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">연도별 한국 교회 평신도 사경회 형성 및 변화 추이 (1888~1936)</h2>
+            <p class="text-xs text-slate-500 mt-0.5">초기 여성 성경공부반에서 전국적 부흥·학제화 사경회로의 발전 과정</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <select id="tl-region" class="text-xs sm:text-sm border border-slate-300 rounded-lg px-3 py-1.5 bg-white text-slate-700">
+              <option value="all">전체 지역 (9개 권역)</option>
+              <option value="서울(경성)">서울(경성)</option>
+              <option value="인천·강화">인천·강화</option>
+              <option value="평양">평양</option>
+              <option value="선천">선천</option>
+              <option value="해주·황해">해주·황해</option>
+              <option value="경기·수원">경기·수원</option>
+              <option value="충청·청주">충청·청주</option>
+              <option value="영남(대구·부산)">영남(대구·부산)</option>
+              <option value="호남(전주·광주·목포)">호남(전주·광주·목포)</option>
+              <option value="원산·함경">원산·함경</option>
+              <option value="전국">전국/연합</option>
+            </select>
+            <select id="tl-filter" class="text-xs sm:text-sm border border-slate-300 rounded-lg px-3 py-1.5 bg-white text-slate-700">
+              <option value="all">전체 교단/구분</option>
+              <option value="methodist">감리교 중심</option>
+              <option value="presbyterian">장로교 중심</option>
+              <option value="joint">초기·연합·전국</option>
+            </select>
+            <input id="tl-search" type="text" placeholder="연도, 지역, 키워드 검색..." class="text-xs sm:text-sm border border-slate-300 rounded-lg px-3 py-1.5 w-48 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <span id="tl-count" class="text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-1.5 rounded-lg"></span>
+          </div>
+        </div>
+
+        <!-- Visual Timeline Cards -->
+        <div id="timeline-cards" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6"></div>
+
+        <!-- Structured Table -->
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="min-w-full divide-y divide-slate-200 text-xs sm:text-sm">
+            <thead class="bg-slate-50 text-slate-700">
+              <tr>
+                <th class="px-4 py-3 text-left font-semibold whitespace-nowrap">연도</th>
+                <th class="px-4 py-3 text-left font-semibold whitespace-nowrap">권역</th>
+                <th class="px-4 py-3 text-left font-semibold whitespace-nowrap">구분/교단</th>
+                <th class="px-4 py-3 text-left font-semibold">개최 수 / 규모</th>
+                <th class="px-4 py-3 text-left font-semibold whitespace-nowrap">한국인 인도(%)</th>
+                <th class="px-4 py-3 text-left font-semibold">역사적 의의 및 변화 (주요 사료)</th>
+              </tr>
+            </thead>
+            <tbody id="timeline-tbody" class="divide-y divide-slate-100 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: 지역·사료 삼각 검증 -->
+    <section id="view-regions" class="hidden space-y-6">
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-5">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">지역별 사경회 전개 및 3대 사료 삼각 검증 (Source Triangulation)</h2>
+            <p class="text-xs text-slate-500 mt-0.5">논문 &lt;표 IV-3&gt; 및 &lt;표 IV-4&gt; 기반 — 『코리아 리포지터리』 · 『코리아 미션 필드』 · 『기독신보』 교차 분석</p>
+          </div>
+          <div id="region-selector" class="flex flex-wrap gap-1.5 no-print"></div>
+        </div>
+
+        <!-- Selected Region Detail Panel -->
+        <div id="region-detail" class="space-y-5"></div>
+      </div>
+
+      <!-- Full Regional Curriculum Table (표 IV-4) -->
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <h3 class="text-base font-bold text-slate-900 mb-3">한국 초기 사경회 권역별 교과 운영 및 특징 (&lt;표 IV-4&gt;)</h3>
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="min-w-full divide-y divide-slate-200 text-xs sm:text-sm">
+            <thead class="bg-slate-50 text-slate-700">
+              <tr>
+                <th class="px-4 py-3 text-left font-semibold whitespace-nowrap">권역</th>
+                <th class="px-4 py-3 text-left font-semibold">핵심 인물 및 시기</th>
+                <th class="px-4 py-3 text-left font-semibold">주요 교과 내용 및 학습 방법</th>
+                <th class="px-4 py-3 text-left font-semibold">교육적 특징 및 역사적 의의</th>
+              </tr>
+            </thead>
+            <tbody id="curriculum-tbody" class="divide-y divide-slate-100 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: 교단·성별·계층 비교 -->
+    <section id="view-comparative" class="hidden space-y-6">
+      <!-- Sub-navigation & Search -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 no-print">
+        <div class="flex flex-wrap gap-1.5">
+          <button data-comp="denom" class="comp-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-blue-600 text-white cursor-pointer">감리교 vs 장로교 (표 V-5)</button>
+          <button data-comp="excel1" class="comp-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">공통점·차이점 (시트1)</button>
+          <button data-comp="gender" class="comp-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">남성 vs 여성 (시트4)</button>
+          <button data-comp="genclass" class="comp-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">세대·계층별 (시트5)</button>
+        </div>
+        <input id="comp-search" type="text" placeholder="비교 항목 키워드 검색..." class="text-xs sm:text-sm border border-slate-300 rounded-lg px-3 py-1.5 w-full sm:w-56 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+      </div>
+
+      <div id="comp-content" class="space-y-4"></div>
+    </section>
+
+    <!-- TAB 5: 데이터 & 차트 다운로드 -->
+    <section id="view-export" class="hidden space-y-6">
+      <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+        <h2 class="text-lg font-bold text-slate-900">시각화 차트 및 원천 데이터 다운로드 센터</h2>
+        <p class="text-sm text-slate-600 mt-1">
+          논문 및 발표 자료에 바로 활용하실 수 있도록 고해상도 차트 이미지(PNG), 한글 엑셀 호환 CSV(UTF-8 BOM), 구조화된 JSON 및 독립 실행형 웹 앱 HTML 파일을 내려받으실 수 있습니다.
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+          <!-- Chart PNG Downloads -->
+          <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/50">
+            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2 mb-3">
+              <i data-lucide="image" class="w-4 h-4 text-blue-600"></i>
+              <span>그래프 이미지 (PNG) 개별 다운로드</span>
+            </h3>
+            <div class="space-y-2">
+              <button data-dl-chart="chart1" class="w-full flex items-center justify-between px-3.5 py-2.5 bg-white hover:bg-blue-50 border border-slate-200 rounded-lg text-xs sm:text-sm font-medium text-slate-700 cursor-pointer transition">
+                <span>1. 사경회 인도 주체의 한국인 이양 추이 (평양)</span>
+                <span class="text-blue-600 font-semibold">PNG 저장</span>
+              </button>
+              <button data-dl-chart="chart2" class="w-full flex items-center justify-between px-3.5 py-2.5 bg-white hover:bg-blue-50 border border-slate-200 rounded-lg text-xs sm:text-sm font-medium text-slate-700 cursor-pointer transition">
+                <span>2. 지역별 교인 100명당 사경회 참석률 (1931~1936)</span>
+                <span class="text-blue-600 font-semibold">PNG 저장</span>
+              </button>
+              <button data-dl-chart="chart3" class="w-full flex items-center justify-between px-3.5 py-2.5 bg-white hover:bg-blue-50 border border-slate-200 rounded-lg text-xs sm:text-sm font-medium text-slate-700 cursor-pointer transition">
+                <span>3. 1910년대 중반 사경회 성격 전환 (『기독신보』)</span>
+                <span class="text-blue-600 font-semibold">PNG 저장</span>
+              </button>
+              <button data-dl-chart="chart4" class="w-full flex items-center justify-between px-3.5 py-2.5 bg-white hover:bg-blue-50 border border-slate-200 rounded-lg text-xs sm:text-sm font-medium text-slate-700 cursor-pointer transition">
+                <span>4. 교단별·성별 사경회 참석 규모 사례</span>
+                <span class="text-blue-600 font-semibold">PNG 저장</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- CSV / JSON / HTML Downloads -->
+          <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/50">
+            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2 mb-3">
+              <i data-lucide="database" class="w-4 h-4 text-emerald-600"></i>
+              <span>도표 데이터 (CSV / JSON) 및 앱 파일</span>
+            </h3>
+            <div class="space-y-2">
+              <button data-dl-csv="sheet1" class="w-full flex items-center justify-between px-3.5 py-2 bg-white hover:bg-emerald-50 border border-slate-200 rounded-lg text-xs sm:text-sm font-medium text-slate-700 cursor-pointer transition">
+                <span>시트 1. 교단별 공통점과 차이점</span>
+                <span class="text-emerald-700 font-semibold">CSV</span>
+              </button>
+              <button data-dl-csv="sheet2" class="w-full flex items-center justify-between px-3.5 py-2 bg-white hover:bg-emerald-50 border border-slate-200 rounded-lg text-xs sm:text-sm font-medium text-slate-700 cursor-pointer transition">
+                <span>시트 2. 연도별 사경회 발전 추이 (1888~1936)</span>
+                <span class="text-emerald-700 font-semibold">CSV</span>
+              </button>
+              <button data-dl-csv="sheet3" class="w-full flex items-center justify-between px-3.5 py-2 bg-white hover:bg-emerald-50 border border-slate-200 rounded-lg text-xs sm:text-sm font-medium text-slate-700 cursor-pointer transition">
+                <span>시트 3. 지역별 교인 100명당 사경회 참석률</span>
+                <span class="text-emerald-700 font-semibold">CSV</span>
+              </button>
+              <button data-dl-csv="sheet4" class="w-full flex items-center justify-between px-3.5 py-2 bg-white hover:bg-emerald-50 border border-slate-200 rounded-lg text-xs sm:text-sm font-medium text-slate-700 cursor-pointer transition">
+                <span>시트 4. 남성·여성 사경회 비교</span>
+                <span class="text-emerald-700 font-semibold">CSV</span>
+              </button>
+              <button data-dl-csv="sheet5" class="w-full flex items-center justify-between px-3.5 py-2 bg-white hover:bg-emerald-50 border border-slate-200 rounded-lg text-xs sm:text-sm font-medium text-slate-700 cursor-pointer transition">
+                <span>시트 5. 세대·계층 성향별 비교</span>
+                <span class="text-emerald-700 font-semibold">CSV</span>
+              </button>
+              <button data-dl-csv="regions" class="w-full flex items-center justify-between px-3.5 py-2 bg-white hover:bg-emerald-50 border border-slate-200 rounded-lg text-xs sm:text-sm font-medium text-slate-700 cursor-pointer transition">
+                <span>논문 &lt;표 IV-3&gt; 지역별 사경회 비교</span>
+                <span class="text-emerald-700 font-semibold">CSV</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500">
+    <div class="max-w-7xl mx-auto px-4">
+      한국 감리교 평신도 운동의 역사적 고찰 — 『코리아 리포지터리』 · 『코리아 미션 필드』 · 『기독신보』 교차 분석 시각화 대시보드
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. GROUNDED HISTORICAL DATASETS (Excel Sheets 1-5 + Thesis Tables IV-3, IV-4, V-5)
+    // =========================================================================
+    const DATA = {
+      leadershipTransfer: {
+        labels: ['1900년 (총 52회)', '1902년 (총 107회)'],
+        missionaryCount: [25, 20],
+        koreanCount: [27, 87],
+        missionaryPct: [48.1, 18.7],
+        koreanPct: [51.9, 81.3]
+      },
+      regionalAttendance: {
+        years: ['1931', '1932', '1934', '1935', '1936'],
+        series: [
+          { id: 'whanghai', label: '황해(Whanghai)', values: [113, 103, 103, 68, 69], color: '#dc2626', dashed: false, core: true, note: '전체 교인 수보다 많은 인원이 사경회 참석(3년간 100 초과), 최고 성장률' },
+          { id: 'pyengnam', label: '평남(Pyengnam)', values: [63, 59, 48, 66, 66], color: '#2563eb', dashed: false, core: true, note: '평양 중심의 안정적이고 높은 사경회 참여도 유지 (2~3위권)' },
+          { id: 'kyungseng', label: '경성(Kyungseng)', values: [67, 56, 48, 60, 59], color: '#059669', dashed: false, core: true, note: '중부권 핵심 지역으로 56~67명 수준의 높은 참석률 기록' },
+          { id: 'pyengpook', label: '평북(Pyengpook)', values: [49, 43, 49, 47, 54], color: '#d97706', dashed: false, core: true, note: '이주민 유입과 함께 1936년 54명(2위)까지 참석률 상승' },
+          { id: 'hamkyung', label: '함경(Hamkyung)', values: [41, 46, 33, 33, 38], color: '#7c3aed', dashed: false, core: false, note: '1930년대 33~46명 수준의 완만한 참석률 유지' },
+          { id: 'kyengchoong', label: '경충(Kyengchoong)', values: [32, 18, 28, 41, 37], color: '#0891b2', dashed: false, core: false, note: '1932년 18명에서 1935년 41명으로 회복세' },
+          { id: 'chulla', label: '전라(Chulla)', values: [18, 19, 19, 19, 18], color: '#64748b', dashed: false, core: true, note: '교인 100명당 20명 미만(18~19명)으로 타 지역 대비 저조' },
+          { id: 'whole', label: '전체 평균(Whole Church)', values: [52, 49, 46, 50, 52], color: '#0f172a', dashed: true, core: true, note: '장로교 전체 교인의 약 절반 규모가 매년 사경회에 참여' }
+        ]
+      },
+      characterShift: {
+        labels: ['부흥·전도·회심 결합 (부흥사경회 형태)', '성경 공부 기록만 존재 (단순 사경회 형태)'],
+        counts: [31, 6],
+        pcts: [83.8, 16.2]
+      },
+      scaleCasesBase: [
+        { label: '평양지구 여성사경회 (장로교 238교회 연합)', value: 9077, color: '#ec4899' },
+        { label: '평양 사경회 1928~30 (장로교 집중형 평균)', value: 6000, color: '#1d4ed8' },
+        { label: '선천 남성사경회 (장로교 최대치)', value: 1800, color: '#3b82f6' },
+        { label: '선천 여성사경회 (장로교 지역)', value: 1250, color: '#f472b6' },
+        { label: '평양동서지방 사경회 (미감리회 연합, 1930)', value: 300, color: '#10b981' }
+      ],
+      scaleCasesExt: [
+        { label: '평양지구 여성사경회 (장로교 238교회 연합)', value: 9077, color: '#ec4899' },
+        { label: '평양 사경회 1928~30 (장로교 집중형 평균)', value: 6000, color: '#1d4ed8' },
+        { label: '광주 주일성경반 (14년 성장 후, 1926)', value: 2900, color: '#6366f1' },
+        { label: '선천 여성사경회 16개반 (1906, 논문)', value: 2602, color: '#db2777' },
+        { label: '선천 남성사경회 (장로교 최대치)', value: 1800, color: '#3b82f6' },
+        { label: '선천 여성사경회 (장로교 지역)', value: 1250, color: '#f472b6' },
+        { label: '해주 대사경회 (1925, 기독신보)', value: 750, color: '#0ea5e9' },
+        { label: '서울 숭동 연합부인대사경 (1924, 일평균)', value: 650, color: '#f59e0b' },
+        { label: '평양동서지방 사경회 (미감리회 연합, 1930)', value: 300, color: '#10b981' }
+      ],
+      sheet1: [
+        { item: '출발 시점', methodist: '1888년 2월 (스크랜튼 부인의 주일 저녁 여성 종교교육 시작, 가을 평균 35명 참석)', presbyterian: '1887년 9월 이후~1888년 3월 이전 (헤론 부인의 매주일 여성 성경공부반 8~20명, 4명 세례)' },
+        { item: '주요 명칭 및 성격', methodist: '사경회(Bible Class), 등급사경회(Graded Bible Conference), 지방 연합사경회', presbyterian: '사경회(Bible Class/Conference), 겨울 남자훈련반, 부인도사경회, 1903년 이후 부흥사경회' },
+        { item: '운영 체계 및 조직', methodist: '구역(Circuit)·지방회(District)·연회(Annual Conference) 단위의 단계별 교육목회 중심', presbyterian: '네비우스 선교정책에 입각한 선교기지(총회)-구역(District)-지교회(Local) 3단계 계층 구조' },
+        { item: '교육 목적 및 신학적 강조점', methodist: '성서 읽기를 통한 은혜 체험(수단), 회심과 성화(사회적 성화 포함), 그리스도인의 삶 훈련', presbyterian: '성경 지식 습득과 자립·자치·자전 훈련, 영적 대각성, 불신자 회심 및 우상(무속) 제거' },
+        { item: '규모 및 집중도 (평양 사례)', methodist: '1930년 1월 미감리회 평양동서지방사경회(10일간 진행): 참석자 약 300명 규모', presbyterian: '1907년 평양지부 191개 지역 사경회 1만 명 이상 참석 / 1928~1930년 평양 사경회 5,000~7,000명 집중' },
+        { item: '교재 및 과정 편성', methodist: '연령별이 아닌 신앙 단계별 등급 과정(훗날 제4차 교육과정 기준 6년급 편성 등 체계화)', presbyterian: '선교기지(총회)는 매년 독립적 완결 과정, 지교회는 교회 연륜·영적 수준에 맞춘 유연한 과정' },
+        { item: '공통점 (기초 원리)', methodist: '자비량 원칙(식량·노자 자부담)에 기초한 평신도 자발적 참여 및 성경 중심 신앙 훈련', presbyterian: '자비량 원칙(식량·노자 자부담)에 기초한 평신도 자발적 참여 및 성경 중심 신앙 훈련' },
+        { item: '공통점 (집회 구조 변화)', methodist: '초기 성경공부 중심에서 1903년 하디의 원산 부흥회를 기점으로 저녁 기도회·전도·부흥 결합', presbyterian: '초기 성경공부 중심에서 1903~1907년 평양대부흥운동을 거치며 새벽기도·오전공부·저녁부흥회 정착' },
+        { item: '공통점 (평신도 주체성)', methodist: '선교사 주도에서 한국인 조사·권사·전도인 및 평신도 지도자 중심의 지교회 사경회로 이양', presbyterian: '선교사 주도에서 한국인 장로·영수·조사 및 부인 지도자 중심의 지교회 사경회로 이양' }
+      ],
+      sheet2: [
+        { year: '1888년', region: '서울(경성)', group: '감리교·장로교 초기', cat: 'joint', scale: '감리교 평균 35명 / 장로교 8~20명', krRatio: '0%', desc: '양 교단 사경회의 출발점 (스크랜튼·헤론 부인 여성 성경공부반)', source: 'KR · KMF' },
+        { year: '1890~1892년', region: '서울(경성)', group: '정동 감리교회', cat: 'methodist', scale: '정동 학교·보구여관 대기실 소규모 모임', krRatio: '-', desc: '기층 여성 중심 비공식 학습 모임 및 사랑방 성경 연구 태동', source: 'KR' },
+        { year: '1892~1895년', region: '인천·강화', group: '제물포·강화 순회구역', cat: 'methodist', scale: '토착 교인 60달러 자력 모금 예배당 건립', krRatio: '-', desc: '조지 존스 목사 내리교회 정기 성경반 운영 및 순회 사역 시작', source: 'KR' },
+        { year: '1895년', region: '해주·황해', group: '황해도 초기 순회 사역', cat: 'joint', scale: '재령·신안포·안악 정기 예배 및 장터 전도', krRatio: '-', desc: '권서인 피터스 등 장터 순회 배포와 자생적 신앙 공동체 형성', source: 'KR' },
+        { year: '1895년', region: '경기·수원', group: '수원·공주 감리교 구역', cat: 'methodist', scale: '안산·강화·수원 해주완 안식일 예배 정례화', krRatio: '-', desc: 'W. B. 스크랜턴 파송 및 『미이미교회문답』 등 한글 번역 교재 입문 교육', source: 'KR' },
+        { year: '1895~1896년', region: '평양', group: '평양 (장로교)', cat: 'presbyterian', scale: '한국인 지도자 10여 명 (3주간)', krRatio: '0%', desc: '초기 현지 평신도 지도자 양성반 시작', source: 'KR · KMF' },
+        { year: '1896~1898년', region: '호남(전주·광주·목포)', group: '남장로교 전주 기점 순회', cat: 'presbyterian', scale: '전라도 남부 촌락 여성 성경반 개척', krRatio: '-', desc: '매티 테이트 선교사 순회 사역을 통한 호남 여성 평신도 공동체 태동', source: 'KR' },
+        { year: '1896년', region: '영남(대구·부산)', group: '부산·대구 초기 개척', cat: 'presbyterian', scale: '부산 소녀 12명 학교·주 3회 부녀자 집회', krRatio: '-', desc: '호주 선교부와 토착 전도부인의 영남 촌락 순회 성경 전달', source: 'KR' },
+        { year: '1897년', region: '평양', group: '평양 겨울·부인 사경회', cat: 'presbyterian', scale: '남성 50명+(의주 도보 참석) · 여성 47명', krRatio: '-', desc: '서북 외곽에서 수일 밤낮 도보로 결집한 토착 평신도 사역자 원형 형성', source: 'KR' },
+        { year: '1899년 2월', region: '서울(경성)', group: '감리·장로 공동 훈련반', cat: 'joint', scale: '전국 조사·권서인 21명 합숙', krRatio: '-', desc: '중간기 사역자 훈련반("배아 상태의 신학") 및 인근 전도 실습 병행', source: 'KR' },
+        { year: '1899년', region: '평양', group: '평양 지부 (장로교)', cat: 'presbyterian', scale: '지역 사경회 17개 개최', krRatio: '-', desc: '지도자 사경회에서 지역 개교회 사경회로 확산 시작', source: 'KMF' },
+        { year: '1900년', region: '평양', group: '평양 지부 (장로교)', cat: 'presbyterian', scale: '지역 사경회 52개 (선교사 25, 한국인 27 인도)', krRatio: '51.9%', desc: '한국인 지도자 인도 횟수가 선교사 인도 횟수를 추월', source: 'KMF' },
+        { year: '1901년', region: '선천', group: '선천 선교지부 여성반', cat: 'presbyterian', scale: '선천 여성 사경회 개설', krRatio: '-', desc: '마리 루이스 체이스 선교사 주도로 서북부 여성 성경 교육 거점 구축', source: 'KMF' },
+        { year: '1902년', region: '평양', group: '평양 지부 (장로교)', cat: 'presbyterian', scale: '지역 사경회 107개 (선교사 20, 한국인 87 인도)', krRatio: '81.3%', desc: '한국인 평신도 지도자 주도의 사경회 정착 (81.3%)', source: 'KMF' },
+        { year: '1903년', region: '원산·함경', group: '원산 남동감리교회', cat: 'methodist', scale: '2주간 사경회 (낮 공부, 저녁 기도·간증)', krRatio: '-', desc: '하디의 회개와 부흥회를 계기로 사경회에 부흥회 성격 결합', source: 'KMF' },
+        { year: '1904년 11월', region: '선천', group: '선천 겨울 사경회', cat: 'presbyterian', scale: '수백 명 자발적 625일 전도 서약', krRatio: '-', desc: '품앗이·두레를 신앙으로 재해석한 "날 연보(Days of Preaching)" 최초 탄생', source: 'KMF' },
+        { year: '1905~1906년', region: '인천·강화', group: '제물포 구역회·강화 순회', cat: 'methodist', scale: '강화 8개 교회·500명+ / 제물포 6일 구역회', krRatio: '-', desc: '홍승하 본처 전도사 자생 목양 및 E. M. 케이블 진급과정 구두시험·부흥회 결합', source: 'KMF' },
+        { year: '1905년 겨울', region: '영남(대구·부산)', group: '대구 인근 사돌 여성 사경회', cat: 'presbyterian', scale: '시골 여성 수십 명 합숙 (수료증 수여)', krRatio: '-', desc: '쌀과 반찬을 머리에 이고 산길을 넘어온 기층 여성들의 "영적 동지애" 형성', source: 'KMF' },
+        { year: '1906년', region: '선천', group: '선천 여성 사경회', cat: 'presbyterian', scale: '16개 클래스 동시 운영, 2,602명 등록', krRatio: '-', desc: '제인 사무엘 선교사 동역 하 전례 없는 대규모 여성 사경회 및 성경 교육 대중화', source: 'KMF' },
+        { year: '1907년', region: '평양', group: '평양 선교지부', cat: 'presbyterian', scale: '평양지부 191개 지역 사경회, 10,000명+ (겨울반 1,500~2,000명)', krRatio: '-', desc: '사경회 시스템 폭발적 성장 및 1907년 평양대부흥운동의 원동력', source: 'KMF' },
+        { year: '1907년', region: '영남(대구·부산)', group: '대구 겨울·부산 사경회', cat: 'presbyterian', scale: '대구 300~400명 / 부산 주간 60명·야간 200명', krRatio: '-', desc: '평양 대부흥의 열기가 영남 내륙과 항구로 확산되어 사경회 정착', source: 'KMF' },
+        { year: '1907년 8월', region: '경기·수원', group: '수원 감리교 구역', cat: 'methodist', scale: '34개 교회 성장, 기독교 학교 100명 돌파', krRatio: '-', desc: 'G. M. 버딕 보고: 평신도 지도자망 중심 운영 및 통성기도·영적 각성 전환', source: 'KMF' },
+        { year: '1907년 12월', region: '해주·황해', group: '재령 겨울 사경회', cat: 'presbyterian', scale: '겨울 농한기·여름 우기 연 2회 지역 사경회', krRatio: '-', desc: '샤프 목사 주도 도·지방·지역 3단계 분권망 정착, 농촌 노동 주기와 결합', source: 'KMF' },
+        { year: '1909~1910년', region: '인천·강화', group: '강화·제물포 평신도 사역', cat: 'methodist', scale: '강화 30여 교회 자생 / 40명→130명 급증', krRatio: '-', desc: '서울 사경회 훈련 지도자의 2~3주 부흥 주도 및 마가복음 60권 자비 배포(130명 결신)', source: 'KMF' },
+        { year: '1910년', region: '평양', group: '평양 여성 사경회', cat: 'presbyterian', scale: '주일학교 교사반 215명 · 시골 여성 510명', krRatio: '-', desc: '마가렛 베스트 보고: 한국인 여성 교사 13명이 하위 3개 등급반 전담 교육', source: 'KMF' },
+        { year: '1910년', region: '영남(대구·부산)', group: '부산·대구 사경회', cat: 'presbyterian', scale: '부산 날연보 3,501일·마가복음 9,334권 / 대구 3,000일·16,432권', krRatio: '-', desc: '매일 평신도 200명 순행 전도대 결성 등 영남 평신도의 폭발적 문서·시간 헌신', source: 'KMF' },
+        { year: '1910년', region: '호남(전주·광주·목포)', group: '전주 남·여 사경회', cat: 'presbyterian', scale: '전주 남성 600명+(5등급) · 여성 4등급 분반', krRatio: '-', desc: '수준별 등급제 분반 및 여성 수강생 대상 서면 시험(Written exams) 의무화 정착', source: 'KMF' },
+        { year: '1910년 7월', region: '충청·청주', group: '청주 여성 사경회', cat: 'presbyterian', scale: '여성 130여 명 (10일간)', krRatio: '-', desc: '입학시험제 기반 초·중·고급 3등급 분반 교육 실시', source: 'KMF' },
+        { year: '1911~1912년', region: '경기·수원', group: '수원·장호원 사범 사경회', cat: 'methodist', scale: '수원부내교회 사경야학 및 사범 훈련반', krRatio: '-', desc: '수강생이 전날 배운 내용을 동료 앞에서 직접 가르치는 참여형 교수법 정착', source: 'KMF' },
+        { year: '1915~1916년', region: '전국', group: '전국 (『기독신보』 분석)', cat: 'joint', scale: '사경회 기록 37건 중 31건(83.8%)이 부흥사경회 형태', krRatio: '-', desc: '전도·영적 각성·회심·우상 제거가 결합된 부흥사경회 보편화', source: '기독신보' },
+        { year: '1916년', region: '서울(경성)', group: '영어 주일학교 교사 훈련반', cat: 'methodist', scale: '신흥우·김한영 등 엘리트 평신도 20여 명', krRatio: '-', desc: '매티 노블 부인 개설, 근대적 교육학·등급별 교과 등 사범 교육 수준으로 격상', source: 'KMF' },
+        { year: '1919년 11월', region: '호남(전주·광주·목포)', group: '목포 사경회', cat: 'presbyterian', scale: '지도 활용 바울 선교 여정 강의 도입', krRatio: '-', desc: '해안 상업도시 특성에 맞춘 사도행전 강의 및 혁신적 시각 교육 방식 도입', source: '기독신보' },
+        { year: '1920년', region: '해주·황해', group: '해주 부인 사경회', cat: 'methodist', scale: '가정예배 인도자 과정 신설', krRatio: '-', desc: '설교문·기도문 작성 훈련을 통해 가정 내 여성 영적 지도력 제도화', source: '기독신보' },
+        { year: '1920년 7월', region: '충청·청주', group: '청주읍교회 하계 사경회', cat: 'presbyterian', scale: '한여름 7월 대규모 집중 사경회', krRatio: '-', desc: '동절기 중심의 타 지역과 달리 충청 지역 농사력(農事曆)을 반영한 하계 훈련', source: '기독신보' },
+        { year: '1924년 11~12월', region: '서울(경성)', group: '승동·종교교회 대사경회', cat: 'joint', scale: '승동 장·감 연합 600~700명 / 종교교회 300여 명', krRatio: '-', desc: '교파를 초월한 도시 여성 연대의 공적 장 및 표준화 교리·위생·절제 교육', source: '기독신보' },
+        { year: '1924~1925년', region: '인천·강화', group: '강화 읍내·인천 내리교회', cat: 'methodist', scale: '강화 14일 합숙 / 인천 200명(새 신자 77명 결신)', krRatio: '-', desc: '제1~3학년 분반 학년제 도입으로 개항장 세속화 방어 및 도서 지역 신학적 몰입', source: '기독신보' },
+        { year: '1925년 1월', region: '해주·황해', group: '해주 읍교회 대사경회', cat: 'joint', scale: '1주일간 700~800명 참석 (신규 결신 60여 명)', krRatio: '-', desc: '김선두 목사 강해설교 초빙 등 강사·참석자 역할 분화 및 대중 집회화 정점', source: '기독신보' },
+        { year: '1925년 9월', region: '선천', group: '선천 지방 대사경회', cat: 'presbyterian', scale: '선천 남·북 교회 연합 10일간, 500여 명', krRatio: '-', desc: '지역 목회자 협력 체계와 평양 김선두 목사 초빙으로 서북 신학 네트워크 결속', source: '기독신보' },
+        { year: '1926년 2월', region: '충청·청주', group: '충북성경학원 사경회', cat: 'presbyterian', scale: '곽안련·민노아·부해리 등 강사진 참여', krRatio: '-', desc: '사경회 본회기 중 로해리 목사 장립례식 거행—말씀 선포와 노회적 치리의 결합', source: '기독신보' },
+        { year: '1926~1930년', region: '호남(전주·광주·목포)', group: '광주 선교부 성경학교', cat: 'presbyterian', scale: '주일성경반 1개→45개, 100명→2,900명 (14년간)', krRatio: '-', desc: '10년 장기 커리큘럼(구약역사 3년·교회사 7년·조직신학) 및 가정 필수 독서과제 운영', source: 'KMF' },
+        { year: '1927년', region: '영남(대구·부산)', group: '대구 부인·제일예배당 사경회', cat: 'presbyterian', scale: '대구 부인 대사경회 600여 명 / 3학년 졸업생 12명', krRatio: '-', desc: '유교적 가부장 질서가 강고한 영남에서 여성 대중 지성 운동 및 학제화 안착', source: '기독신보' },
+        { year: '1928년 2월', region: '경기·수원', group: '수원지방 남사경', cat: 'methodist', scale: '수원읍 예배당 8일간 생도 115명 (윤성렬·홍병선)', krRatio: '-', desc: '오전 교리·오후 축호전도·저녁 부흥강연 삼중 일과가 통합된 한국인 주도 체계 완성', source: '기독신보' },
+        { year: '1930년', region: '평양', group: '평양 (장로교 vs 감리교)', cat: 'methodist', scale: '장로교 5,000~7,000명 vs 미감리회 동서지방 300명', krRatio: '-', desc: '대규모 집중형 장로교 사경회와 지방 연합형 감리교 사경회 대조', source: 'KMF' },
+        { year: '1931~1936년', region: '전국', group: '장로교 주요 노회·지역', cat: 'presbyterian', scale: '교인 100명당 사경회 참석자 평균 46~52명 (1936년 178,318명)', krRatio: '-', desc: '황해 지역 최고 참석률(1931년 113명/100명당) 및 전국 2,344회 전일제 사경회 유지', source: 'KMF · 클라크' }
+      ],
+      sheet4: [
+        {
+          type: '남성 사경회',
+          start: '1890년 언더우드 7명 교육, 1895~96년 평양 겨울 남자훈련반 등 지도자(영수·조사) 양성 중심으로 발전',
+          space: '내외법(남녀유별)에 따라 여성과 철저히 분리하여 진행. 선천 남자사경회(900~1,800명) 등 대규모 집회 형성',
+          tendency: '교회 정치, 재산 관리, 지도자·집사의 의무, 전도법, 신학·문답 등 교회 치리와 조직 운영에 집중',
+          ministry: '훈련받은 평신도 남성이 조사·장로·영수가 되어 지교회 사경회 강사 및 날연보(전도 서약) 주축 담당'
+        },
+        {
+          type: '여성 사경회 (부인사경회)',
+          start: '1888년 2월 스크랜튼 부인(감리교), 1888년 3월 헤론 부인(장로교) 등 한국 사경회의 가장 이른 출발점 형성',
+          space: '남성과 분리된 별도 반 또는 부인도사경회로 운영. 평양부인사경회(50명→선천 900명→평양지구 238교회 9,077명)',
+          tendency: '한글(언문) 해득 및 문맹 퇴치, 성경 강독, 가정 내 우상(고연·귀신) 제거, 부부·고부 갈등 화해와 회개',
+          ministry: '평양 10월 특별훈련반 등에서 양성된 조선인 여성 교사들이 238개 지교회 여성사경회를 직접 가르침'
+        }
+      ],
+      sheet5: [
+        {
+          criteria: '세대별: 성인 중심',
+          target: '사경회의 핵심 주체(장년 남녀). 삶의 경험이 축적된 성인들이 자비량으로 생업을 잠시 멈추고 수일~수주간 참여',
+          content: '기성 관습(제천 행사·공동체 축제·가부장 질서)을 기독교 신앙 훈련과 공동체 영적 축제로 전환하여 수용',
+          role: '얼어붙은 기존 가치관을 깨뜨리는 영적 대각성과 성인 대중 신앙운동의 원동력'
+        },
+        {
+          criteria: '세대별: 아동·청소년(주일학교/하기성경학교)',
+          target: '1888년 1월 이화학당 주일학교에서 분화. 여름방학을 이용한 하기성경학교(Summer Bible School) 등으로 발전',
+          content: '수공예 등을 배제한 순수 성경 커리큘럼(하기성경학교) 및 연령·학년별 기초 교리 교육',
+          role: '다음 세대 신앙 계승 및 기독교 교육 열기 확산 (주일학교 등록 인원 1890년 6명 → 1920년 84,571명)'
+        },
+        {
+          criteria: '계층별: 초기 평신도 지도자층(영수·조사·제직)',
+          target: '선교 기지(총회) 및 구역 사경회에 우선 소집된 각 지역 교회 대표(장로, 영수, 조사, 권사 등)',
+          content: '교리 문답, 교회 행정, 설교·강론법, 개인전도법 등 지교회를 직접 치리하고 가르칠 수 있는 실무 역량',
+          role: '선교사 의존에서 벗어나 한국인 스스로 지교회 사경회를 인도하는 자립 교회의 중추 역할'
+        },
+        {
+          criteria: '계층별: 일반 평신도 및 비문해·노동 서민층',
+          target: '개교회(지교회) 사경회 및 야학 사경회 참여자. 농민, 부인, 낮에 일하느라 배우지 못한 서민층',
+          content: '언문(한글) 깨치기, 사경야학(예: 1911년 수원부내교회 저녁 7시반~8시반 공부), 기본 복음 이해와 생활 개혁',
+          role: '문맹률 감소, 여성 의식 개혁, 자비량 헌신과 날연보(전도 시간 봉헌)를 통한 풀뿌리 복음 확산'
+        }
+      ],
+      tableIV3: [
+        {
+          region: '서울(경성)',
+          period: '1890~92 → 1899(중간시반) → 1910(신학반) → 1924~26(대사경회)',
+          scale: '1899년 21명 → 1924년 600~700명(승동) · 300여 명(종교교회)',
+          curriculum: '바느질+성경 읽기 → 신학적 강해 → 오전 교리·오후 전도·야간 기도 순환',
+          leadership: '조사·권서인 양성, 전도대 편성, 1920년대 엘리트 강사진',
+          feature: '기층 여성 비공식 학습 → 평신도 전문훈련 → 초교파 도시여성연대로 진화. 남성 강사·여성 학습자의 위계적 "훈육 공간"과 여성의 "공간 전유"가 공존',
+          sources: 'KR · KMF · 기독신보'
+        },
+        {
+          region: '인천·강화',
+          period: '1895~98(순회) → 1909~10 → 1924겨울~1925.2',
+          scale: '강화 30여 교회 자생(1909) → 인천 270여 명(1925)',
+          curriculum: '사복음서·찬송·요리문답 → 사회윤리 추가 → 사범방식 훈련',
+          leadership: '강화 평신도 1인이 10개 교회 순회',
+          feature: '인천 = 세속화 방어(77명 결신), 강화 = 14일 장기 합숙으로 지리적 고립을 신학적 몰입으로 전환',
+          sources: 'KR · KMF · 기독신보'
+        },
+        {
+          region: '평양',
+          period: '1896~97 → 1901~1907(정점) → 1921.12(7일)',
+          scale: '1897년 50명+ → 1907년 1,500~2,000명 → 1910년 여성 510명',
+          curriculum: '기초·중급·고급 3단계 → 조선어 성경 원문연구 → 1907년 이후 간증 확대',
+          leadership: '한국인 여성 13명이 하위 등급반 전담',
+          feature: '"미숙아 신학"으로 폄하되었으나 1907년 대부흥의 직접 모태가 된 "아래로부터의 신학"',
+          sources: 'KR · KMF · 기독신보'
+        },
+        {
+          region: '선천',
+          period: '1901(여성반) → 1904(날 연보) → 1906(16개반) → 1925.9',
+          scale: '1906년 2,602명',
+          curriculum: '7등급 분반 → 가정화목·위생 등 생활규범',
+          leadership: '평신도 자발적 "날 연보" 서약',
+          feature: '품앗이·두레가 복음전파 헌신으로 재해석된 "날 연보"—웨슬리안 자비량 원칙의 한국적 재발명',
+          sources: 'KR · KMF · 기독신보'
+        },
+        {
+          region: '해주·황해',
+          period: '1895 이전 → 1907.12(재령) → 1925.1.6',
+          scale: '1925년 700~800명',
+          curriculum: '순회 배포 → 성경집중 학습 → 전도부인 사범훈련',
+          leadership: '도사경회·지방사경회·지역 사경회 3단계 분권망',
+          feature: '감정적 부흥의 사경회 대체를 경계. 1920년 "가정예배 인도자 과정"으로 여성 지도력 우회적 제도화',
+          sources: 'KR · KMF · 기독신보'
+        },
+        {
+          region: '경기·수원',
+          period: '1895 전후 → 1907.8(버딕 보고) → 1928.2.29',
+          scale: '1907년 34개 교회 → 1928년 생도 115명',
+          curriculum: '교재 중심 입문 → 부흥회 → 교리+축호전도+부흥강연 삼중구조',
+          leadership: '선교사 1인 대신 평신도 지도자망이 실질 운영',
+          feature: '영성훈련과 지성훈련의 이중축이 1928년 가장 체계화된 순환구조로 통합',
+          sources: 'KR · KMF · 기독신보'
+        },
+        {
+          region: '청주',
+          period: '1910.7(여성, 하계) → 1921.7.18',
+          scale: '여성 130여 명',
+          curriculum: '입학시험제 3등급(초급·중급·고급)',
+          leadership: '시험기반 등급교육, 회기 중 장립례식 거행',
+          feature: '동절기가 일반적이던 타 지역과 달리 하계 집중(농사력 반영); 사경회와 노회적 치리행위(안수)의 결합',
+          sources: 'KR · KMF · 기독신보'
+        }
+      ],
+      tableIV4: [
+        { region: '서울(경성) 및 인천(경기)', figures: 'H. G. 아펜젤러, G. H. 존스, G. E. 스네이블리 등 (1890년대~1910년대)', method: '3년제 등급별 성경 과정(마가복음, 야고보서, 창세기 등) · 엄격한 학사 관리 및 수료증 수여 · 현지인 수강생 순번제 아침 경건회 인도', meaning: '단순 지식 전달을 넘어선 체계적·근대적 학사 관리의 조기 도입 · 수강생을 주체적 리더로 육성' },
+        { region: '평양 및 평안도(선천)', figures: 'S. A. 마펫, W. L. 스왈런, M. 베스트 (1890년대~1910년대)', method: '1,000명 이상 대규모 수용 및 4~5단계 수준별 분반 · 말씀 강해 학습 후 "날 연보(전도일)" 자발적 작정', meaning: '사경회를 대중적 부흥운동 및 즉각적인 전도 실천과 유기적으로 결합 · 북부 지역 영적·양적 팽창 견인' },
+        { region: '원산 및 함경도', figures: 'R. A. 하디, A. F. 롭, 캐나다 장로교 부인 선교사들 (1900년대 초~1910년대)', method: '말씀 연구 기반 자발적·공개적 회개 강조 · 캐나다식 성경 암송법 도입 및 산수·지리 등 기초 근대 학문 병행', meaning: '1903년 원산 영적 각성 운동의 진원지("체험적 영성" 모델) · 여성 문해율 및 기초 지식 향상 기여' },
+        { region: '수원 및 충청도(청주)', figures: 'G. M. 벌딕(수원), F. S. 밀러(청주) 등 (1900년대~1910년대)', method: '수원: 10여 일간 동계 집중 사범 훈련(Normal Class) 및 시연 · 청주: 하루 일과 3부(오전 성경·오후 영적 협의·저녁 위생/실천)', meaning: '수원: 지식 수용자를 교사로 탈바꿈시키는 지도자 재생산 구조 · 청주: 기독교 윤리와 보건 지식을 접목한 통합 교육' },
+        { region: '전라도(전주, 광주 등)', figures: '남장로교 순회 선교사들 (L.O. 맥커천, R.M. 윌슨 등) (1900년대~1930년대)', method: '지적 수준별 등급제 분반 및 교육 후 서면 시험(Written exams) 강제 · 최장 10년 장기 커리큘럼 수립', meaning: '정규 신학교 수준에 준하는 방대한 학사 운영 · 서면 시험을 통한 학업 성취도 객관화 및 질적 향상' },
+        { region: '황해도(재령, 해주)', figures: 'C. E. 샤프, 현지 평신도 및 전도부인들 (1910년대~1930년대)', method: '중앙집중형 탈피한 "지방 사경회(District class)" 중심 조직망 · 여성 사역자 오전 이론 연구·오후 설교 시연', meaning: '지리적 접근성 극대화로 농촌 기층 민중 참여율 제고 · 실천적 교수법 훈련을 통한 전도부인 질적 도약' }
+      ],
+      tableV5: [
+        { item: '선교 방법론', methodist: '웨슬리안 방법론: 속회(Class Meeting) 중심 소그룹 훈련 · 만인 구원론 기반 개방적 선교지향 · 사회적 성화와 복음화의 통합 추구', presbyterian: '네비어스 정책: 자전·자립·자치 3자 원칙 · 평신도를 교리적으로 무장시키는 내적 훈련 강조 · 성경 중심의 엄격한 학사 관리' },
+        { item: '신학적 기반', methodist: '웨슬리안 아르미니우스주의: 선재적 은총과 인간 자유의지 · 완전한 성화 지향 · 성령 충만과 "뜨거운 마음(Heart Religion)" · 통성기도·회개 부흥', presbyterian: '칼뱅주의 개혁신학: 하나님의 절대 주권 · 예정론 기반 정통 신앙 · 교리적 순수성과 지식적 성경 강해 · "성경을 믿는 교회" 정체성' },
+        { item: '사경회 성격', methodist: '체험적·감성적 집회: 낮(성경 본문 사경) → 저녁(부흥회 전환) · 말씀 연구(지성)와 부흥운동(감성) 결합 · 사회적 계몽과 평등주의 확장', presbyterian: '지적·교리적 성경 훈련: 등급별 분반(Graded System) · 서면 시험 실시 · 10년 장기 커리큘럼(광주 성경학교 등) · 불신자 개종과 개교회 개척' },
+        { item: '참여자 성격', methodist: '개방적·평등주의적 참여: 여성·천민 등 소외 계층 포용 · 전도부인 제도화 · 여성 사역자 안수 허용(1931 송도 연회) · 근대적 시민 양성소', presbyterian: '공동체 내 능동적 학습자: 지적 수준별 분반 · 평신도 교리적 자기 무장 · "전도를 위한 영적 무장 지대" · 자격 검증된 지도자 배출' },
+        { item: '선교 지향성', methodist: '외연적 확장 지향: 복음 전파 + 사회 개혁·계몽 이중 목표 · 유치원/학교/진료소/사회복지관 연계 · 에큐메니컬 연합 · 자치 교회 구축', presbyterian: '내집중적 전도 동원: 날 연보를 통한 자발적 시간 헌납 · 영혼 구원과 개교회 설립 · 문서 선교(마가복음 판매) 적극 시행' },
+        { item: '윤리 및 치리', methodist: '신학적 포용성·유연성: 시대 변화 수용 · "신신학" 조류 일부 허용 · 사회 속 침투와 외연 확장 · 상대적 개방성 기반 윤리 기준', presbyterian: '엄격주의(Rigorism) 기반 치리: 주일 성수·금주·금연 절대 준수 · 매년 교인 약 13% 치리 명부 제외 · 축첩 배격 · "거룩한 소수" 구축' },
+        { item: '지역 거점 사례', methodist: '서울, 개성, 수원, 공주, 인천(경기·충청 중심): 매티 노블 전국 순회 · 전도부인 농촌 여성 계몽 · 1930년 기독교조선감리회 독립 창설', presbyterian: '대구, 부산, 광주(영남·호남): 대구 부인 대사경회 600여 명(1924) · 부산 날 연보 3,501일/마가복음 9,334권(1910) · 광주 10년 성경학교' },
+        { item: '역사적 의의', methodist: '사회 성화와 근대 시민 형성: 여성 지도력·교회 민주화 선도 · 한국 근대화와 사회 계몽 주역 → "사회 구원"의 복음 실현', presbyterian: '교리적 정통성과 교회 성장의 엔진: 9년 만에 180,640명 신자 획득(클라크 기록) · 타협 없는 교리 순수성 → "영혼 구원"의 복음 실현' }
+      ]
+    };
+
+    // =========================================================================
+    // 2. STATE & CHART INSTANCES
+    // =========================================================================
+    const state = {
+      activeTab: 'dashboard',
+      c1Mode: 'count',
+      c2VisibleRegions: new Set(DATA.regionalAttendance.series.map(s => s.id)),
+      c3Mode: 'bar',
+      c4Mode: 'base',
+      selectedRegion: DATA.tableIV3[0].region,
+      compSubTab: 'denom'
+    };
+
+    const charts = {};
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      const txt = document.getElementById('toast-msg');
+      txt.textContent = msg;
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }, 2600);
+    }
+
+    // =========================================================================
+    // 3. CHART RENDERERS
+    // =========================================================================
+    function renderChart1() {
+      const ctx = document.getElementById('chart1').getContext('2d');
+      if (charts.chart1) charts.chart1.destroy();
+
+      const isPct = state.c1Mode === 'pct';
+      const d = DATA.leadershipTransfer;
+      charts.chart1 = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: d.labels,
+          datasets: [
+            {
+              label: '선교사 인도',
+              data: isPct ? d.missionaryPct : d.missionaryCount,
+              backgroundColor: '#94a3b8',
+              borderRadius: 6
+            },
+            {
+              label: '한국인 평신도 지도자 인도',
+              data: isPct ? d.koreanPct : d.koreanCount,
+              backgroundColor: '#1d4ed8',
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top', labels: { font: { size: 12 } } },
+            tooltip: {
+              callbacks: {
+                label: (c) => `${c.dataset.label}: ${c.parsed.y}${isPct ? '%' : '회'}`
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: isPct ? 100 : 100,
+              title: { display: true, text: isPct ? '비율 (%)' : '사경회 개최 수 (회)' }
+            }
+          }
+        }
+      });
+    }
+
+    function renderChart2Pills() {
+      const wrap = document.getElementById('c2-region-pills');
+      wrap.innerHTML = '';
+      DATA.regionalAttendance.series.forEach(s => {
+        const active = state.c2VisibleRegions.has(s.id);
+        const btn = document.createElement('button');
+        btn.className = `px-2.5 py-1 rounded-full text-xs font-medium border transition cursor-pointer flex items-center gap-1.5 ${
+          active ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'
+        }`;
+        btn.innerHTML = `<span class="w-2 h-2 rounded-full" style="background:${s.color}"></span><span>${s.label.split('(')[0]}</span>`;
+        btn.addEventListener('click', () => {
+          if (state.c2VisibleRegions.has(s.id)) {
+            if (state.c2VisibleRegions.size > 1) state.c2VisibleRegions.delete(s.id);
+          } else {
+            state.c2VisibleRegions.add(s.id);
+          }
+          renderChart2Pills();
+          renderChart2();
+        });
+        wrap.appendChild(btn);
+      });
+    }
+
+    function renderChart2() {
+      const ctx = document.getElementById('chart2').getContext('2d');
+      if (charts.chart2) charts.chart2.destroy();
+
+      const datasets = DATA.regionalAttendance.series
+        .filter(s => state.c2VisibleRegions.has(s.id))
+        .map(s => ({
+          label: s.label,
+          data: s.values,
+          borderColor: s.color,
+          backgroundColor: s.color,
+          borderWidth: s.dashed ? 2.5 : 2,
+          borderDash: s.dashed ? [6, 4] : [],
+          tension: 0.15,
+          pointRadius: 4,
+          pointHoverRadius: 6
+        }));
+
+      charts.chart2 = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: DATA.regionalAttendance.years,
+          datasets
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                label: (c) => `${c.dataset.label}: ${c.parsed.y}명 / 100명`
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 125,
+              title: { display: true, text: '교인 100명당 참석자 수 (명)' }
+            },
+            x: {
+              title: { display: true, text: '연도' }
+            }
+          }
+        }
+      });
+    }
+
+    function renderChart3() {
+      const ctx = document.getElementById('chart3').getContext('2d');
+      if (charts.chart3) charts.chart3.destroy();
+
+      const d = DATA.characterShift;
+      const isDoughnut = state.c3Mode === 'doughnut';
+      charts.chart3 = new Chart(ctx, {
+        type: isDoughnut ? 'doughnut' : 'bar',
+        data: {
+          labels: d.labels,
+          datasets: [{
+            label: '사경회 기사 건수',
+            data: d.counts,
+            backgroundColor: ['#0284c7', '#cbd5e1'],
+            borderRadius: isDoughnut ? 0 : 8,
+            borderWidth: isDoughnut ? 2 : 0
+          }]
+        },
+        options: {
+          indexAxis: isDoughnut ? 'x' : 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: isDoughnut, position: 'bottom' },
+            tooltip: {
+              callbacks: {
+                label: (c) => {
+                  const idx = c.dataIndex;
+                  return `${d.labels[idx]}: ${d.counts[idx]}건 (${d.pcts[idx]}%)`;
+                }
+              }
+            }
+          },
+          scales: isDoughnut ? {} : {
+            x: { beginAtZero: true, max: 40, title: { display: true, text: '사경회 기사 건수 (건)' } }
+          }
+        }
+      });
+    }
+
+    function renderChart4() {
+      const ctx = document.getElementById('chart4').getContext('2d');
+      if (charts.chart4) charts.chart4.destroy();
+
+      const items = state.c4Mode === 'ext' ? DATA.scaleCasesExt : DATA.scaleCasesBase;
+      charts.chart4 = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: items.map(i => i.label),
+          datasets: [{
+            label: '참석 인원 (명)',
+            data: items.map(i => i.value),
+            backgroundColor: items.map(i => i.color),
+            borderRadius: 6
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (c) => `참석 규모: ${c.parsed.x.toLocaleString()}명`
+              }
+            }
+          },
+          scales: {
+            x: {
+              beginAtZero: true,
+              max: 10500,
+              title: { display: true, text: '참석 인원 (명)' }
+            },
+            y: {
+              ticks: { font: { size: 11 } }
+            }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 4. TIMELINE & TABLE RENDERERS
+    // =========================================================================
+    function renderTimeline() {
+      const reg = document.getElementById('tl-region').value;
+      const cat = document.getElementById('tl-filter').value;
+      const q = document.getElementById('tl-search').value.trim().toLowerCase();
+
+      const filtered = DATA.sheet2.filter(row => {
+        const regOk = reg === 'all' || row.region === reg;
+        const catOk = cat === 'all' || row.cat === cat;
+        const text = `${row.year} ${row.region} ${row.group} ${row.scale} ${row.desc} ${row.source || ''}`.toLowerCase();
+        const qOk = !q || text.includes(q);
+        return regOk && catOk && qOk;
+      });
+
+      document.getElementById('tl-count').textContent = `총 ${filtered.length}건`;
+
+      const cards = document.getElementById('timeline-cards');
+      const tbody = document.getElementById('timeline-tbody');
+
+      if (!filtered.length) {
+        cards.innerHTML = `<div class="col-span-2 text-center py-6 text-sm text-slate-500">검색 조건에 맞는 사경회 연도 기록이 없습니다.</div>`;
+        tbody.innerHTML = '';
+        return;
+      }
+
+      const badgeMap = {
+        methodist: '<span class="px-2 py-0.5 text-xs font-semibold rounded bg-emerald-50 text-emerald-700">감리교</span>',
+        presbyterian: '<span class="px-2 py-0.5 text-xs font-semibold rounded bg-blue-50 text-blue-700">장로교</span>',
+        joint: '<span class="px-2 py-0.5 text-xs font-semibold rounded bg-amber-50 text-amber-700">초기·연합</span>'
+      };
+
+      cards.innerHTML = filtered.map(r => `
+        <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/70 hover:bg-white transition">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <span class="px-2 py-0.5 text-xs font-semibold rounded bg-slate-200 text-slate-800">${r.region}</span>
+              <span class="text-sm font-bold text-slate-900">${r.year}</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              ${badgeMap[r.cat] || ''}
+              <span class="text-[11px] font-medium text-slate-500">${r.source || ''}</span>
+            </div>
+          </div>
+          <div class="text-xs font-semibold text-slate-700 mt-1">${r.group}</div>
+          <p class="text-xs sm:text-sm font-medium text-blue-800 mt-1">${r.scale}</p>
+          <p class="text-xs text-slate-600 mt-1 leading-relaxed">${r.desc}</p>
+        </div>
+      `).join('');
+
+      tbody.innerHTML = filtered.map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-3 font-semibold text-slate-900 whitespace-nowrap">${r.year}</td>
+          <td class="px-4 py-3 whitespace-nowrap"><span class="px-2 py-0.5 text-xs font-semibold rounded bg-slate-100 text-slate-800">${r.region}</span></td>
+          <td class="px-4 py-3 text-slate-700 whitespace-nowrap">${r.group}</td>
+          <td class="px-4 py-3 text-slate-700">${r.scale}</td>
+          <td class="px-4 py-3 font-semibold text-blue-700 whitespace-nowrap">${r.krRatio}</td>
+          <td class="px-4 py-3 text-slate-600">${r.desc} <span class="text-xs text-slate-400">[${r.source || ''}]</span></td>
+        </tr>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 5. REGION & SOURCE TRIANGULATION RENDERER
+    // =========================================================================
+    function renderRegionView() {
+      const selWrap = document.getElementById('region-selector');
+      selWrap.innerHTML = '';
+      DATA.tableIV3.forEach(r => {
+        const active = r.region === state.selectedRegion;
+        const btn = document.createElement('button');
+        btn.className = `px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer ${
+          active ? 'bg-blue-600 text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+        }`;
+        btn.textContent = r.region;
+        btn.addEventListener('click', () => {
+          state.selectedRegion = r.region;
+          renderRegionView();
+        });
+        selWrap.appendChild(btn);
+      });
+
+      const item = DATA.tableIV3.find(r => r.region === state.selectedRegion) || DATA.tableIV3[0];
+      document.getElementById('region-detail').innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="border border-slate-200 rounded-xl p-4 bg-slate-50">
+            <div class="text-xs font-semibold text-slate-500">개최 시기 흐름 (KR → KMF → 기독신보)</div>
+            <div class="text-sm font-bold text-slate-900 mt-1.5 leading-relaxed">${item.period}</div>
+          </div>
+          <div class="border border-slate-200 rounded-xl p-4 bg-slate-50">
+            <div class="text-xs font-semibold text-slate-500">참석 규모 변화</div>
+            <div class="text-sm font-bold text-blue-700 mt-1.5 leading-relaxed">${item.scale}</div>
+          </div>
+          <div class="border border-slate-200 rounded-xl p-4 bg-slate-50">
+            <div class="text-xs font-semibold text-slate-500">교차 검증 1차 사료</div>
+            <div class="text-sm font-bold text-emerald-700 mt-1.5">${item.sources}</div>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="border border-slate-200 rounded-xl p-4">
+            <div class="text-xs font-semibold text-indigo-700 uppercase">교육 내용 및 커리큘럼 변천</div>
+            <p class="text-sm text-slate-800 mt-1.5 leading-relaxed">${item.curriculum}</p>
+          </div>
+          <div class="border border-slate-200 rounded-xl p-4">
+            <div class="text-xs font-semibold text-emerald-700 uppercase">평신도 지도자 양성</div>
+            <p class="text-sm text-slate-800 mt-1.5 leading-relaxed">${item.leadership}</p>
+          </div>
+        </div>
+        <div class="border border-amber-200 bg-amber-50/70 rounded-xl p-4">
+          <div class="text-xs font-bold text-amber-800">역사신학적 특징 및 함의</div>
+          <p class="text-sm text-slate-800 mt-1 leading-relaxed">${item.feature}</p>
+        </div>
+      `;
+
+      document.getElementById('curriculum-tbody').innerHTML = DATA.tableIV4.map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-3 font-semibold text-slate-900 whitespace-nowrap">${r.region}</td>
+          <td class="px-4 py-3 text-slate-700">${r.figures}</td>
+          <td class="px-4 py-3 text-slate-700">${r.method}</td>
+          <td class="px-4 py-3 text-slate-600">${r.meaning}</td>
+        </tr>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 6. COMPARATIVE VIEW RENDERER (Denominations / Gender / Generation)
+    // =========================================================================
+    function renderComparativeView() {
+      const q = document.getElementById('comp-search').value.trim().toLowerCase();
+      const wrap = document.getElementById('comp-content');
+
+      document.querySelectorAll('.comp-btn').forEach(btn => {
+        const active = btn.dataset.comp === state.compSubTab;
+        btn.className = `comp-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold cursor-pointer ${
+          active ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+        }`;
+      });
+
+      if (state.compSubTab === 'denom') {
+        const rows = DATA.tableV5.filter(r => !q || `${r.item} ${r.methodist} ${r.presbyterian}`.toLowerCase().includes(q));
+        wrap.innerHTML = renderTwoColTable('감리교 사경회 vs 장로교 사경회 비교 (&lt;표 V-5&gt;)', '감리교 사경회 (Methodist)', '장로교 사경회 (Presbyterian)', rows);
+      } else if (state.compSubTab === 'excel1') {
+        const rows = DATA.sheet1.filter(r => !q || `${r.item} ${r.methodist} ${r.presbyterian}`.toLowerCase().includes(q));
+        wrap.innerHTML = renderTwoColTable('감리교·장로교 평신도 사경회 공통점 및 차이점 (시트 1)', '감리교 사경회', '장로교 사경회', rows);
+      } else if (state.compSubTab === 'gender') {
+        const rows = DATA.sheet4.filter(r => !q || `${r.type} ${r.start} ${r.space} ${r.tendency} ${r.ministry}`.toLowerCase().includes(q));
+        wrap.innerHTML = `
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            ${rows.map(r => `
+              <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
+                <h3 class="text-base font-bold ${r.type.includes('여성') ? 'text-rose-700' : 'text-blue-700'}">${r.type}</h3>
+                <div class="text-xs sm:text-sm space-y-2 text-slate-700">
+                  <div><strong class="text-slate-900">초기 출발 및 전개:</strong> ${r.start}</div>
+                  <div><strong class="text-slate-900">공간 및 운영 방식:</strong> ${r.space}</div>
+                  <div><strong class="text-slate-900">주요 학습 및 신앙 성향:</strong> ${r.tendency}</div>
+                  <div><strong class="text-slate-900">평신도 사역화 특징:</strong> ${r.ministry}</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>`;
+      } else {
+        const rows = DATA.sheet5.filter(r => !q || `${r.criteria} ${r.target} ${r.content} ${r.role}`.toLowerCase().includes(q));
+        wrap.innerHTML = `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            ${rows.map(r => `
+              <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-2.5">
+                <span class="inline-block px-2.5 py-1 rounded-md text-xs font-bold bg-indigo-50 text-indigo-700">${r.criteria}</span>
+                <p class="text-xs sm:text-sm text-slate-700"><strong class="text-slate-900">대상 및 참여 양상:</strong> ${r.target}</p>
+                <p class="text-xs sm:text-sm text-slate-700"><strong class="text-slate-900">교육 내용 및 성향:</strong> ${r.content}</p>
+                <p class="text-xs sm:text-sm text-slate-700"><strong class="text-slate-900">역사적 역할:</strong> ${r.role}</p>
+              </div>
+            `).join('')}
+          </div>`;
+      }
+    }
+
+    function renderTwoColTable(title, colA, colB, rows) {
+      if (!rows.length) {
+        return `<div class="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">검색 결과가 없습니다.</div>`;
+      }
+      return `
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <h3 class="text-base font-bold text-slate-900 mb-4">${title}</h3>
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="min-w-full divide-y divide-slate-200 text-xs sm:text-sm">
+              <thead class="bg-slate-50 text-slate-700">
+                <tr>
+                  <th class="px-4 py-3 text-left font-semibold w-36">비교 항목</th>
+                  <th class="px-4 py-3 text-left font-semibold text-emerald-800">${colA}</th>
+                  <th class="px-4 py-3 text-left font-semibold text-blue-800">${colB}</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 bg-white">
+                ${rows.map(r => `
+                  <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3 font-semibold text-slate-900 align-top">${r.item}</td>
+                    <td class="px-4 py-3 text-slate-700 align-top leading-relaxed">${r.methodist}</td>
+                    <td class="px-4 py-3 text-slate-700 align-top leading-relaxed">${r.presbyterian}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    // =========================================================================
+    // 7. DOWNLOAD HELPERS (PNG, CSV with UTF-8 BOM, JSON, Self-contained HTML)
+    // =========================================================================
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function downloadChartPNG(chartKey) {
+      const chart = charts[chartKey];
+      if (!chart) return;
+      const canvas = chart.canvas;
+      // Draw white background for crisp academic export
+      const tmp = document.createElement('canvas');
+      tmp.width = canvas.width;
+      tmp.height = canvas.height;
+      const tctx = tmp.getContext('2d');
+      tctx.fillStyle = '#ffffff';
+      tctx.fillRect(0, 0, tmp.width, tmp.height);
+      tctx.drawImage(canvas, 0, 0);
+      tmp.toBlob(blob => {
+        if (blob) {
+          triggerDownload(blob, `sakyunghoe_${chartKey}.png`);
+          showToast(`${chartKey} 고해상도 PNG 이미지를 다운로드했습니다.`);
+        }
+      }, 'image/png');
+    }
+
+    function toCSV(headers, rows) {
+      const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      return '\uFEFF' + [headers.map(esc).join(','), ...rows.map(r => r.map(esc).join(','))].join('\r\n');
+    }
+
+    function downloadCSV(key) {
+      let csv = '';
+      let fname = `sakyunghoe_${key}.csv`;
+      if (key === 'sheet1') {
+        csv = toCSV(['비교 항목', '감리교 사경회', '장로교 사경회'], DATA.sheet1.map(r => [r.item, r.methodist, r.presbyterian]));
+      } else if (key === 'sheet2') {
+        csv = toCSV(['연도', '권역', '구분/교단', '개최 수 / 규모', '한국인 인도 비율', '역사적 의의 및 변화', '사료'], DATA.sheet2.map(r => [r.year, r.region, r.group, r.scale, r.krRatio, r.desc, r.source || '']));
+      } else if (key === 'sheet3') {
+        csv = toCSV(['지역(노회 권역)', '1931년', '1932년', '1934년', '1935년', '1936년', '특징'], DATA.regionalAttendance.series.map(s => [s.label, ...s.values, s.note]));
+      } else if (key === 'sheet4') {
+        csv = toCSV(['구분', '초기 출발 및 전개', '공간 및 운영 방식', '주요 학습 및 신앙 성향', '평신도 사역화 특징'], DATA.sheet4.map(r => [r.type, r.start, r.space, r.tendency, r.ministry]));
+      } else if (key === 'sheet5') {
+        csv = toCSV(['분석 기준', '대상 및 참여 양상', '교육 내용 및 성향', '역사적 역할'], DATA.sheet5.map(r => [r.criteria, r.target, r.content, r.role]));
+      } else if (key === 'regions') {
+        csv = toCSV(['지역', '개최 시기', '참석규모', '교육내용', '지도자 양성', '특징', '사료'], DATA.tableIV3.map(r => [r.region, r.period, r.scale, r.curriculum, r.leadership, r.feature, r.sources]));
+      }
+      triggerDownload(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), fname);
+      showToast(`${fname} 파일을 다운로드했습니다.`);
+    }
+
+    function downloadJSON() {
+      const jsonStr = JSON.stringify(DATA, null, 2);
+      triggerDownload(new Blob([jsonStr], { type: 'application/json;charset=utf-8;' }), 'sakyunghoe_all_data.json');
+      showToast('전체 데이터 JSON 파일을 다운로드했습니다.');
+    }
+
+    function downloadSelfHTML() {
+      const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      triggerDownload(new Blob([htmlContent], { type: 'text/html;charset=utf-8;' }), 'sakyunghoe_visualization_app.html');
+      showToast('독립 실행형 시각화 앱 HTML 파일을 다운로드했습니다.');
+    }
+
+    // =========================================================================
+    // 8. TAB SWITCHING & EVENT BINDING
+    // =========================================================================
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
+      document.getElementById(`view-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.classList.add('active');
+          btn.classList.remove('text-slate-300', 'hover:text-white', 'hover:bg-slate-800');
+        } else {
+          btn.classList.remove('active');
+          btn.classList.add('text-slate-300', 'hover:text-white', 'hover:bg-slate-800');
+        }
+      });
+
+      if (tabName === 'timeline') renderTimeline();
+      if (tabName === 'regions') renderRegionView();
+      if (tabName === 'comparative') renderComparativeView();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+
+      // Tab buttons
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // Chart 1 controls
+      document.getElementById('c1-mode-count').addEventListener('click', () => {
+        state.c1Mode = 'count';
+        document.getElementById('c1-mode-count').className = 'px-2.5 py-1 text-xs font-semibold rounded-md bg-blue-600 text-white cursor-pointer';
+        document.getElementById('c1-mode-pct').className = 'px-2.5 py-1 text-xs font-semibold rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer';
+        renderChart1();
+      });
+      document.getElementById('c1-mode-pct').addEventListener('click', () => {
+        state.c1Mode = 'pct';
+        document.getElementById('c1-mode-pct').className = 'px-2.5 py-1 text-xs font-semibold rounded-md bg-blue-600 text-white cursor-pointer';
+        document.getElementById('c1-mode-count').className = 'px-2.5 py-1 text-xs font-semibold rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer';
+        renderChart1();
+      });
+
+      // Chart 2 presets
+      document.getElementById('c2-preset-core').addEventListener('click', () => {
+        state.c2VisibleRegions = new Set(DATA.regionalAttendance.series.filter(s => s.core).map(s => s.id));
+        document.getElementById('c2-preset-core').className = 'px-2.5 py-1 text-xs font-semibold rounded-md bg-blue-600 text-white cursor-pointer';
+        document.getElementById('c2-preset-all').className = 'px-2.5 py-1 text-xs font-semibold rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer';
+        renderChart2Pills();
+        renderChart2();
+      });
+      document.getElementById('c2-preset-all').addEventListener('click', () => {
+        state.c2VisibleRegions = new Set(DATA.regionalAttendance.series.map(s => s.id));
+        document.getElementById('c2-preset-all').className = 'px-2.5 py-1 text-xs font-semibold rounded-md bg-blue-600 text-white cursor-pointer';
+        document.getElementById('c2-preset-core').className = 'px-2.5 py-1 text-xs font-semibold rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer';
+        renderChart2Pills();
+        renderChart2();
+      });
+
+      // Chart 3 controls
+      document.getElementById('c3-mode-bar').addEventListener('click', () => {
+        state.c3Mode = 'bar';
+        document.getElementById('c3-mode-bar').className = 'px-2.5 py-1 text-xs font-semibold rounded-md bg-blue-600 text-white cursor-pointer';
+        document.getElementById('c3-mode-doughnut').className = 'px-2.5 py-1 text-xs font-semibold rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer';
+        renderChart3();
+      });
+      document.getElementById('c3-mode-doughnut').addEventListener('click', () => {
+        state.c3Mode = 'doughnut';
+        document.getElementById('c3-mode-doughnut').className = 'px-2.5 py-1 text-xs font-semibold rounded-md bg-blue-600 text-white cursor-pointer';
+        document.getElementById('c3-mode-bar').className = 'px-2.5 py-1 text-xs font-semibold rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer';
+        renderChart3();
+      });
+
+      // Chart 4 controls
+      document.getElementById('c4-mode-base').addEventListener('click', () => {
+        state.c4Mode = 'base';
+        document.getElementById('c4-mode-base').className = 'px-2.5 py-1 text-xs font-semibold rounded-md bg-blue-600 text-white cursor-pointer';
+        document.getElementById('c4-mode-ext').className = 'px-2.5 py-1 text-xs font-semibold rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer';
+        renderChart4();
+      });
+      document.getElementById('c4-mode-ext').addEventListener('click', () => {
+        state.c4Mode = 'ext';
+        document.getElementById('c4-mode-ext').className = 'px-2.5 py-1 text-xs font-semibold rounded-md bg-blue-600 text-white cursor-pointer';
+        document.getElementById('c4-mode-base').className = 'px-2.5 py-1 text-xs font-semibold rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer';
+        renderChart4();
+      });
+
+      // Timeline filter & search
+      document.getElementById('tl-region').addEventListener('change', renderTimeline);
+      document.getElementById('tl-filter').addEventListener('change', renderTimeline);
+      document.getElementById('tl-search').addEventListener('input', renderTimeline);
+
+      // Comparative sub-tabs & search
+      document.querySelectorAll('.comp-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.compSubTab = btn.dataset.comp;
+          renderComparativeView();
+        });
+      });
+      document.getElementById('comp-search').addEventListener('input', renderComparativeView);
+
+      // Download buttons
+      document.querySelectorAll('[data-dl-chart]').forEach(btn => {
+        btn.addEventListener('click', () => downloadChartPNG(btn.dataset.dlChart));
+      });
+      document.querySelectorAll('[data-dl-csv]').forEach(btn => {
+        btn.addEventListener('click', () => downloadCSV(btn.dataset.dlCsv));
+      });
+      document.getElementById('btn-download-json').addEventListener('click', downloadJSON);
+      document.getElementById('btn-download-html').addEventListener('click', downloadSelfHTML);
+      document.getElementById('btn-print').addEventListener('click', () => window.print());
+
+      // Initial render
+      renderChart1();
+      renderChart2Pills();
+      renderChart2();
+      renderChart3();
+      renderChart4();
+    });
+  </script>
+</body>
+</html>
